@@ -14,7 +14,9 @@ const SEND = process.argv.includes('--send');
 if (!outDir) { console.error('Usage: node tools/extract/ask.js <outDir> [--send]   (outDir must contain features.json from tools/extract/extract)'); process.exit(2); }
 const TAU = Number(process.env.TAU ?? DEFAULT_TAU);
 const REPS = Number(process.env.REPS ?? 1);
-const F = JSON.parse(fs.readFileSync(path.join(outDir, 'features.json'), 'utf8'));
+const featuresPath = path.join(outDir, 'features.json');
+if (!fs.existsSync(featuresPath)) { console.error(`No features.json in ${outDir}. Run tools/extract/extract --folder <photos> --out ${outDir} first.`); process.exit(2); }
+const F = JSON.parse(fs.readFileSync(featuresPath, 'utf8'));
 
 // ---------- 1. rules first ----------
 const rows = F.records.map((r) => ({ ...r, rule: applyRules(r.state) }));
