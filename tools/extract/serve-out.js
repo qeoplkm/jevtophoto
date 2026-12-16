@@ -5,6 +5,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', 'out');
 const PORT = Number(process.env.PORT ?? 8791);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error(`Invalid PORT "${process.env.PORT}": use a whole number from 1 to 65535.`);
+  process.exit(2);
+}
 const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.css': 'text/css', '.js': 'text/javascript' };
 http.createServer((req, res) => {
   let p;
@@ -18,4 +22,8 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(target)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);
   });
+}).on('error', (err) => {
+  if (err.code === 'EADDRINUSE') console.error(`Port ${PORT} is already in use. Stop the other server or pick another one, e.g. PORT=8792 npm run review`);
+  else console.error(err.message);
+  process.exit(1);
 }).listen(PORT, () => console.log(`Review page  ->  http://localhost:${PORT}/downloads/review.html`));
