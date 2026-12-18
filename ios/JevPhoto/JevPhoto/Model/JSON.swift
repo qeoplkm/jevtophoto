@@ -33,11 +33,18 @@ indirect enum J {
             if a.isEmpty { return "[]" }
             return "[" + a.map { $0.encode(pretty: pretty, ind + 1) }.joined(separator: "," + sp) + "]"
         case .s(let s): return "\"" + J.escape(s) + "\""
-        case .d(let d): return String(format: "%.6g", d)
+        case .d(let d): return J.jsonNumber(d)
         case .i(let i): return String(i)
         case .b(let b): return b ? "true" : "false"
         case .null: return "null"
         }
+    }
+    // String(format:) follows the device locale. In de_DE that prints 0,85, which is not JSON, so every
+    // non-integer feature (sharpness, exposure, aesthetics, …) would make the Jev body and last-run.json unreadable.
+    // %.6g is unchanged; only the decimal point is pinned. A non-finite value would print nan/inf, also not JSON.
+    private static func jsonNumber(_ d: Double) -> String {
+        guard d.isFinite else { return "null" }
+        return String(format: "%.6g", locale: Locale(identifier: "en_US_POSIX"), d)
     }
     private static func escape(_ s: String) -> String {
         var out = ""
