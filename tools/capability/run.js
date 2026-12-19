@@ -10,6 +10,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { CATS, QKEYS, PROFILES, records, items } = require('./items');
+const { readDotenvValue } = require('../env');
 
 // The key comes from the environment or the project's .env, and is read only when Jev is actually called:
 // offline scripts such as report.js and ablate.js require this file and must work without a key.
@@ -19,12 +20,7 @@ function getApiKey() {
   if (apiKey) return apiKey;
   apiKey = process.env.OPENROUTER_API_KEY || null;
   const envFile = path.join(ROOT, '.env');
-  if (!apiKey && fs.existsSync(envFile)) {
-    for (const l of fs.readFileSync(envFile, 'utf8').split('\n')) {
-      const m = l.match(/^\s*OPENROUTER_API_KEY\s*=\s*(.*?)\s*$/);
-      if (m && m[1]) apiKey = m[1];
-    }
-  }
+  if (!apiKey && fs.existsSync(envFile)) apiKey = readDotenvValue(fs.readFileSync(envFile, 'utf8'), 'OPENROUTER_API_KEY');
   if (!apiKey) throw new Error('OPENROUTER_API_KEY not found. Copy .env.example to .env and add your OpenRouter key, or set OPENROUTER_API_KEY in the environment.');
   return apiKey;
 }
