@@ -137,12 +137,35 @@ enum Extractor {
     static func sharpnessScore(_ v: Double) -> Double { min(1, max(0, (log10(v + 1) - 1) / 2.5)) }
 
     // ---------- OCR-derived features (the Chinese keywords below are deliberate data, so Chinese-language documents are recognised too) ----------
+    // Latin keywords match a whole word (one trailing plural S is allowed). Same rule as matchesKeyword in tools/extract/ocr.js.
+    private static func isAsciiLetter(_ c: Character) -> Bool {
+        guard let v = c.unicodeScalars.first, c.unicodeScalars.count == 1 else { return false }
+        return v.value >= 65 && v.value <= 90
+    }
+    static func matchesKeyword(_ textUpper: String, _ word: String) -> Bool {
+        let u = word.uppercased(with: Locale(identifier: "en_US_POSIX"))
+        if !u.contains(where: isAsciiLetter) { return textUpper.contains(u) }
+        var search = textUpper.startIndex
+        while let r = textUpper.range(of: u, range: search..<textUpper.endIndex) {
+            let beforeOK = r.lowerBound == textUpper.startIndex || !isAsciiLetter(textUpper[textUpper.index(before: r.lowerBound)])
+            if beforeOK {
+                var after = r.upperBound
+                if after < textUpper.endIndex && textUpper[after] == Character("S") {
+                    let next = textUpper.index(after: after)
+                    if next == textUpper.endIndex || !isAsciiLetter(textUpper[next]) { after = next }
+                }
+                if after == textUpper.endIndex || !isAsciiLetter(textUpper[after]) { return true }
+            }
+            search = textUpper.index(after: r.lowerBound)
+        }
+        return false
+    }
     static func ocrDerived(_ text: String) -> (chars: Int, hasAmount: Bool, docType: String) {
         let compact = text.replacingOccurrences(of: "\\s+", with: "", options: .regularExpression)
-        let up = text.uppercased()
+        let up = text.uppercased(with: Locale(identifier: "en_US_POSIX"))
+        func hit(_ words: [String]) -> Bool { words.contains { Extractor.matchesKeyword(up, $0) } }
         let amount = text.range(of: #"[¥$€£￥]\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*\.\d{2}(?!\d)"#, options: .regularExpression) != nil
-            || ["合计", "总计", "实付", "应付", "TOTAL", "SUBTOTAL", "AMOUNT DUE"].contains { up.contains($0) }
-        func hit(_ words: [String]) -> Bool { words.contains { up.contains($0.uppercased()) } }
+            || hit(["合计", "总计", "实付", "应付", "TOTAL", "SUBTOTAL", "AMOUNT DUE"])
         let docType: String
         if hit(["身份证", "公民身份号码", "PASSPORT", "护照", "驾驶证", "DRIVER LICENSE", "居民身份"]) { docType = "id_document" }
         else if hit(["BOARDING", "登机牌", "登机口", "GATE", "SEAT", "航班", "FLIGHT"]) { docType = "boarding_pass" }
