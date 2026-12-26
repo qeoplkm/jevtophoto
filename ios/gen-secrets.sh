@@ -7,6 +7,8 @@ ENV_FILE="../.env"
 [ -f "$ENV_FILE" ] || { echo "No .env in the project root. Copy .env.example to .env and add your OpenRouter key."; exit 1; }
 KEY=$(grep -E '^OPENROUTER_API_KEY=' "$ENV_FILE" | head -1 | cut -d= -f2- | tr -d ' \r')
 [ -n "$KEY" ] || { echo "OPENROUTER_API_KEY is empty in $ENV_FILE"; exit 1; }
+# Resources/ is not in git (it only ever holds this ignored file), so create it on a fresh clone.
+mkdir -p JevPhoto/JevPhoto/Resources
 cat > JevPhoto/JevPhoto/Resources/Secrets.plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
