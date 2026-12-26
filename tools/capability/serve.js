@@ -8,6 +8,10 @@ const { CATS, QUESTIONS, QKEYS, records } = require('./items');
 const { callMany, read } = require('./run');
 
 const PORT = Number(process.env.PORT ?? 8790);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error(`Invalid PORT "${process.env.PORT}": use a whole number from 1 to 65535.`);
+  process.exit(2);
+}
 const PAGE = path.join(__dirname, 'playground.html');
 
 const json = (res, code, body) => {
@@ -49,6 +53,11 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') console.error(`Port ${PORT} is already in use. Stop the other server or pick another one, e.g. PORT=8792 npm run play`);
+  else console.error(err.message);
+  process.exit(1);
+});
 server.listen(PORT, () => {
   console.log(`\n  jevtophoto playground  ->  http://localhost:${PORT}\n  ${records.length} records × ${QKEYS.length} questions\n`);
 });
